@@ -50,7 +50,7 @@ export default function Studio() {
     </div></header>
     <main><section><label htmlFor="copy">文案</label>
       <textarea id="copy" value={text} onChange={e => setText(e.target.value)} placeholder="粘贴或输入文案，即可自动分页。" />
-      <small>换行分段，空行留白。</small>
+      <small>支持 Markdown 标题、强调、列表、引用和代码。换行分段，空行留白。</small>
     </section><section><div><h2>逐页预览</h2><small>{mode.width} × {mode.height} px</small></div>
       <canvas id="sheet" ref={canvas} width={mode.width} height={mode.height} aria-label="当前页图片预览" />
       <nav><button id="prev" disabled={!current} onClick={() => setCurrent(current-1)}>上一页</button>
