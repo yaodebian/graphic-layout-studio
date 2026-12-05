@@ -10,7 +10,7 @@ export async function makeZip(snapshot,mode,onProgress){
   const local=[],central=[];let offset=0,dirSize=0;
   const out=document.createElement('canvas');out.width=mode.width;out.height=mode.height;
   for(const [i,lines] of snapshot.entries()){
-    draw(out.getContext('2d'),lines,mode);
+    draw(out.getContext('2d', {willReadFrequently: true}),lines,mode);
     const png=await new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(Error('图片生成失败')),'image/png'));
     const name=new TextEncoder().encode(String(i+1).padStart(Math.max(3,String(snapshot.length).length),'0')+'.png');
     const crc=crc32(new Uint8Array(await png.arrayBuffer())),size=png.size;

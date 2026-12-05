@@ -14,13 +14,13 @@ export default function Studio() {
   const [status, setStatus] = useState('');
   const mode = modes[modeId];
   useEffect(() => {
-    const result = paginate(text, canvas.current.getContext('2d'), mode);
+    const result = paginate(text, canvas.current.getContext('2d', {willReadFrequently: true}), mode);
     setPages(result);
     setCurrent(index => Math.min(index, Math.max(0, result.length - 1)));
     setStatus('');
   }, [text, mode]);
   useEffect(() => {
-    draw(canvas.current.getContext('2d'), pages[current] || [], mode);
+    draw(canvas.current.getContext('2d', {willReadFrequently: true}), pages[current] || [], mode);
   }, [pages, current, mode]);
 
   async function download() {
