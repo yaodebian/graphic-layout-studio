@@ -90,7 +90,7 @@ export function paginate(text, ctx, mode) {
     if (!block.rule && !block.runs.some(run => run.text.trim())) {blanks++; continue;}
     const lines = wrap(block,ctx,mode);
     const remaining = mode.capacity-page.length;
-    if (page.length && (blanks >= remaining || (lines.length <= mode.capacity && blanks+lines.length > remaining))) flush();
+    if (page.length && blanks >= remaining) flush();
     if (page.length) for (let i=0;i<blanks;i++) page.push({runs:[]});
     blanks = 0;
     for (const line of lines) {
