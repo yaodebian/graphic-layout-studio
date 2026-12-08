@@ -1,3 +1,4 @@
+import {drawCover} from './cover';
 import MarkdownIt from 'markdown-it';
 
 const markdown = new MarkdownIt({html: false});
@@ -38,10 +39,10 @@ function paragraphs(text) {
     const rule = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line);
     const list = line.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
     if (list) line = list[2];
-    const prefix = list ? (/\d/.test(list[1]) ? list[1] : '•')+' ' : '';
+    const bullet = !!list && !/\d/.test(list[1]);
     const runs = inlineRuns(line, {bold:!!heading,heading:heading?.[1].length});
-    if (prefix) runs.unshift({text:prefix});
-    blocks.push({runs,quote,rule});
+    if (list && !bullet) runs.unshift({text:list[1]+' '});
+    blocks.push({runs,quote,rule,bullet});
   }
   return blocks;
 }
@@ -52,11 +53,12 @@ function fontFor(run, mode) {
 }
 
 function wrap(block, ctx, mode) {
-  const indent = block.quote ? 32 : 0;
+  const indent = (block.quote ? 32 : 0) + (block.bullet ? mode.bodySize : 0);
   const available = mode.width-2*mode.margin-indent;
   const lines = [];
   const newLine = () => ({runs:[],indent,quote:block.quote,rule:block.rule});
   let line = newLine(), used = 0;
+  line.bullet = block.bullet;
   for (const run of block.runs) {
     const font = fontFor(run,mode);
     ctx.font = font;
@@ -87,7 +89,7 @@ export function paginate(text, ctx, mode) {
   let page = [], blanks = 0;
   const flush = () => {if (page.length) pages.push(page); page = [];};
   for (const block of paragraphs(text)) {
-    if (!block.rule && !block.runs.some(run => run.text.trim())) {blanks++; continue;}
+    if (!block.rule && !block.bullet && !block.runs.some(run => run.text.trim())) {blanks++; continue;}
     const lines = wrap(block,ctx,mode);
     const remaining = mode.capacity-page.length;
     if (page.length && blanks >= remaining) flush();
@@ -99,12 +101,13 @@ export function paginate(text, ctx, mode) {
     }
   }
   // A final whitespace-only wrapped line can follow a long paragraph.
-  const visible = line => line.rule || line.runs.some(run => run.text.trim());
+  const visible = line => line.rule || line.bullet || line.runs.some(run => run.text.trim());
   flush();
   return pages.filter(p => p.some(visible));
 }
 
 export function draw(ctx, lines, mode) {
+  if (lines.kind === 'cover') return drawCover(ctx,lines,mode);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,mode.width,mode.height);
   ctx.textBaseline='middle';
   lines.forEach((line,index) => {
@@ -113,6 +116,12 @@ export function draw(ctx, lines, mode) {
     ctx.fillStyle='#222';
     if (line.rule) {ctx.fillRect(x,y,mode.width-2*mode.margin,2);return;}
     if (line.quote) ctx.fillRect(mode.margin,y-mode.lineHeight/2,4,mode.lineHeight);
+    if (line.bullet) {
+      const radius = mode.bodySize / 6;
+      ctx.beginPath();
+      ctx.arc(x-mode.bodySize+radius, y, radius, 0, 2*Math.PI);
+      ctx.fill();
+    }
     for (const run of line.runs) {
       ctx.font=run.font;
       if (run.code) {

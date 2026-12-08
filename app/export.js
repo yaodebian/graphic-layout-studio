@@ -6,12 +6,17 @@ function header(size,fields){
   for(const [at,value,length] of fields){if(length===4)view.setUint32(at,value,true);else view.setUint16(at,value,true);}
   return bytes;
 }
+export async function pagePng(page,mode,out=document.createElement('canvas')) {
+  out.width=mode.width;
+  out.height=mode.height;
+  draw(out.getContext('2d', {willReadFrequently:true}),page,mode);
+  return new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(Error('图片生成失败')),'image/png'));
+}
 export async function makeZip(snapshot,mode,onProgress){
   const local=[],central=[];let offset=0,dirSize=0;
   const out=document.createElement('canvas');out.width=mode.width;out.height=mode.height;
   for(const [i,lines] of snapshot.entries()){
-    draw(out.getContext('2d', {willReadFrequently: true}),lines,mode);
-    const png=await new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(Error('图片生成失败')),'image/png'));
+    const png=await pagePng(lines,mode,out);
     const name=new TextEncoder().encode(String(i+1).padStart(Math.max(3,String(snapshot.length).length),'0')+'.png');
     const crc=crc32(new Uint8Array(await png.arrayBuffer())),size=png.size;
     local.push(header(30,[[0,0x04034b50,4],[4,20],[12,33],[14,crc,4],[18,size,4],[22,size,4],[26,name.length]]),name,png);
